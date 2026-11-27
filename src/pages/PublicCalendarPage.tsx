@@ -7,6 +7,7 @@ import GiftModal from '@/components/public/GiftModal'
 import { fetchGiftStatuses } from '@/services/gifts'
 import { fetchSiteSettings } from '@/services/settings'
 import { getSiteImageSignedUrl } from '@/services/media'
+import { defaultUnlockForDay } from '@/lib/timezone'
 import { computeGiftStatus } from '@/utils/giftStatus'
 import type { GiftMeta, SiteSettings } from '@/types/gift'
 
@@ -47,6 +48,11 @@ export default function PublicCalendarPage() {
   }, [load])
 
   const selectedMeta = statuses?.find((s) => s.day_number === selectedDay) ?? null
+  // Every day shows a countdown, even one the admin never touched in the panel
+  // (no unlock_at saved yet) — fall back to calendar_start_date + day offset.
+  const selectedUnlockAt =
+    selectedMeta?.unlock_at ??
+    (selectedDay !== null && settings ? defaultUnlockForDay(settings.calendar_start_date, selectedDay) : undefined)
 
   function handleClose() {
     setSelectedDay(null)
@@ -130,7 +136,12 @@ export default function PublicCalendarPage() {
                       visible: { opacity: 1, y: 0 },
                     }}
                   >
-                    <DayTile dayNumber={meta.day_number} status={computeGiftStatus(meta)} onSelect={setSelectedDay} />
+                    <DayTile
+                      dayNumber={meta.day_number}
+                      status={computeGiftStatus(meta)}
+                      onSelect={setSelectedDay}
+                      colors={settings?.theme?.tileColors}
+                    />
                   </motion.div>
                 ))}
               </motion.div>
@@ -142,7 +153,7 @@ export default function PublicCalendarPage() {
       {selectedDay !== null && (
         <GiftModal
           dayNumber={selectedDay}
-          unlockAt={selectedMeta?.unlock_at}
+          unlockAt={selectedUnlockAt}
           isUnconfigured={!selectedMeta?.is_configured}
           onClose={handleClose}
         />

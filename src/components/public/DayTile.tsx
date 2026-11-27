@@ -1,10 +1,13 @@
 import { motion } from 'framer-motion'
 import type { GiftStatus } from '@/types/gift'
+import { hexToRgba } from '@/lib/color'
 
 interface DayTileProps {
   dayNumber: number
   status: GiftStatus
   onSelect: (dayNumber: number) => void
+  /** Custom palette of hex colors to cycle through, from the admin's "Color de las cajas" setting. */
+  colors?: string[]
 }
 
 // Cycle through a handful of motifs so the grid doesn't feel like 24 identical
@@ -15,26 +18,22 @@ function motifFor(day: number): (typeof MOTIFS)[number] {
   return MOTIFS[day % MOTIFS.length]
 }
 
-// A vivid-but-tasteful jewel-tone palette. Every day gets a color, always —
-// locked days just show it a bit dimmer than available ones.
-const PALETTE = [
-  { accent: '#7c5cbf', glow: 'rgba(124,92,191,0.4)' }, // violet
-  { accent: '#4f7cac', glow: 'rgba(79,124,172,0.4)' }, // blue
-  { accent: '#9c3f8f', glow: 'rgba(156,63,143,0.4)' }, // magenta / orchid
-  { accent: '#3f9c8f', glow: 'rgba(63,156,143,0.4)' }, // teal
-  { accent: '#8b5fbf', glow: 'rgba(139,95,191,0.4)' }, // purple
-  { accent: '#c69a4e', glow: 'rgba(198,154,78,0.4)' }, // gold
-] as const
+// A vivid-but-tasteful jewel-tone palette, used when the admin hasn't picked
+// custom colors. Every day gets a color, always — locked days just show it a
+// bit dimmer than available ones.
+export const DEFAULT_TILE_COLORS = ['#7c5cbf', '#4f7cac', '#9c3f8f', '#3f9c8f', '#8b5fbf', '#c69a4e']
 
-function paletteFor(day: number) {
-  return PALETTE[day % PALETTE.length]
+function paletteFor(day: number, colors: string[]) {
+  const palette = colors.length > 0 ? colors : DEFAULT_TILE_COLORS
+  const accent = palette[day % palette.length]
+  return { accent, glow: hexToRgba(accent, 0.4) }
 }
 
-export default function DayTile({ dayNumber, status, onSelect }: DayTileProps) {
+export default function DayTile({ dayNumber, status, onSelect, colors }: DayTileProps) {
   const isOpened = status === 'OPENED'
   const isLocked = status === 'LOCKED' || status === 'UNCONFIGURED'
   const isAvailable = status === 'AVAILABLE'
-  const { accent, glow } = paletteFor(dayNumber)
+  const { accent, glow } = paletteFor(dayNumber, colors ?? DEFAULT_TILE_COLORS)
 
   if (isOpened) {
     return (

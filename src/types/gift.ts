@@ -1,4 +1,4 @@
-export type GiftItemType = 'text' | 'image' | 'gif' | 'video' | 'audio' | 'link' | 'song'
+export type GiftItemType = 'text' | 'image' | 'gif' | 'video' | 'audio' | 'link' | 'song' | 'letter'
 
 export type GiftStatus = 'UNCONFIGURED' | 'LOCKED' | 'AVAILABLE' | 'OPENED'
 
@@ -56,6 +56,8 @@ export interface SiteTheme {
   showDecorations?: boolean
   /** How wide the calendar grid is allowed to grow on larger screens (desktop/laptop). Mobile is unaffected. */
   desktopTileScale?: 'normal' | 'large' | 'xlarge'
+  /** Custom hex colors the 24 day tiles cycle through. Falls back to DEFAULT_TILE_COLORS when unset/empty. */
+  tileColors?: string[]
 }
 
 export interface SiteSettings {

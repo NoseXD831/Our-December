@@ -16,9 +16,11 @@ const TYPE_LABEL: Record<GiftItemType, string> = {
   audio: 'Audio',
   link: 'Enlace',
   song: 'Canción',
+  letter: 'Carta',
 }
 
 const MEDIA_TYPES: GiftItemType[] = ['image', 'gif', 'video', 'audio']
+const IMAGE_LIKE_TYPES: GiftItemType[] = ['image', 'gif', 'letter']
 
 export default function ContentBlockEditor({ dayNumber, items, onChange }: Props) {
   function addBlock(type: GiftItemType) {
@@ -142,13 +144,34 @@ function BlockRow({
         />
       )}
 
+      {item.type === 'letter' && (
+        <div className="space-y-2">
+          <input
+            type="text"
+            value={item.content}
+            onChange={(e) => onUpdate({ content: e.target.value })}
+            placeholder='Texto que ve antes de abrir la carta (ej. "Léeme cuando tengas tiempo")'
+            className="w-full rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-50 outline-none focus:border-gold-500"
+          />
+          <p className="text-xs text-ink-500">
+            Ella verá ese texto con un botón de carta debajo. Al tocarlo se abre y aparece la foto que subas aquí.
+          </p>
+          <FileUploadField
+            dayNumber={dayNumber}
+            accept="image/*"
+            currentPath={item.media_path}
+            onUploaded={(path) => onUpdate({ media_path: path })}
+          />
+        </div>
+      )}
+
       {isMedia && (
         <MediaFields
           dayNumber={dayNumber}
           content={item.content}
           mediaPath={item.media_path}
           accept={
-            item.type === 'image' || item.type === 'gif' ? 'image/*' : item.type === 'video' ? 'video/*' : 'audio/*'
+            IMAGE_LIKE_TYPES.includes(item.type) ? 'image/*' : item.type === 'video' ? 'video/*' : 'audio/*'
           }
           onContentChange={(content) => onUpdate({ content })}
           onMediaUploaded={(path) => onUpdate({ media_path: path })}

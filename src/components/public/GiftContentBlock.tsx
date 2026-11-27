@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import type { GiftItem } from '@/types/gift'
 import { getMediaSignedUrl } from '@/services/gifts'
 import MusicPlayer from './MusicPlayer'
@@ -7,6 +8,7 @@ export default function GiftContentBlock({ item }: { item: GiftItem }) {
   const [url, setUrl] = useState<string | null>(null)
   const [coverUrl, setCoverUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [letterOpen, setLetterOpen] = useState(false)
   const needsMedia = item.type !== 'text' && item.type !== 'link'
 
   useEffect(() => {
@@ -94,6 +96,74 @@ export default function GiftContentBlock({ item }: { item: GiftItem }) {
         <MediaFrame loading={!url && !failed} failed={failed}>
           {url && <MusicPlayer audioUrl={url} coverUrl={coverUrl} title={item.content} />}
         </MediaFrame>
+      )
+
+    case 'letter':
+      return (
+        <div className="space-y-3">
+          {item.content && <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-100">{item.content}</p>}
+
+          <AnimatePresence mode="wait">
+            {!letterOpen ? (
+              <motion.button
+                key="closed"
+                type="button"
+                onClick={() => setLetterOpen(true)}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                className="group relative flex w-full flex-col items-center gap-3 overflow-hidden rounded-2xl border border-gold-500/40 bg-gradient-to-b from-ink-800 to-ink-900 px-5 py-10 text-gold-200 shadow-[0_0_0_1px_rgba(201,164,92,0.1),0_14px_40px_-14px_rgba(0,0,0,0.6)] transition-colors hover:border-gold-400/70"
+              >
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,164,92,0.12),_transparent_60%)]" />
+
+                {/* Envelope body with a flap and a wax seal, rather than a plain outline icon */}
+                <svg viewBox="0 0 100 70" fill="none" className="h-16 w-24 drop-shadow-sm" aria-hidden="true">
+                  <rect x="3" y="3" width="94" height="64" rx="6" fill="#2a2420" stroke="#d9b876" strokeWidth="1.5" />
+                  <path
+                    d="M4 6 L50 42 L96 6"
+                    stroke="#d9b876"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                    fill="rgba(201,164,92,0.08)"
+                  />
+                  <circle cx="50" cy="38" r="11" fill="#a2563f" stroke="#e9d5a8" strokeWidth="1" />
+                  <path
+                    d="M45 38a5 5 0 0 1 10 0a5 5 0 0 1 -10 0z"
+                    stroke="#e9d5a8"
+                    strokeWidth="0.8"
+                    fill="none"
+                    opacity="0.8"
+                  />
+                </svg>
+
+                <span className="font-display text-lg tracking-wide text-gold-200">Toca para abrir la carta</span>
+                <span className="text-xs uppercase tracking-[0.25em] text-gold-400/70 transition-transform group-hover:translate-y-0.5">
+                  ✦
+                </span>
+              </motion.button>
+            ) : (
+              <motion.div
+                key="open"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <MediaFrame loading={!url && !failed} failed={failed}>
+                  {url && (
+                    <img
+                      src={url}
+                      alt={item.content || 'Carta'}
+                      loading="lazy"
+                      className="max-h-[70vh] w-full rounded-xl object-contain"
+                    />
+                  )}
+                </MediaFrame>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       )
 
     default:

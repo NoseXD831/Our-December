@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import BackgroundScene from '@/components/public/BackgroundScene'
 import DayTile from '@/components/public/DayTile'
 import GiftContentBlock from '@/components/public/GiftContentBlock'
-import { formatGuayaquilDateTime, getCountdownLabel } from '@/lib/timezone'
+import { formatGuayaquilDateTime, defaultUnlockForDay } from '@/lib/timezone'
+import Countdown from '@/components/public/Countdown'
 import { computeGiftStatus } from '@/utils/giftStatus'
 import { adminFetchAllGiftsWithItems, type AdminGiftRow } from '@/services/gifts'
 import { fetchSiteSettings } from '@/services/settings'
@@ -90,7 +91,15 @@ export default function PreviewCalendarPage() {
                   is_configured: isConfigured,
                   opened_at: row?.gift.opened_at ?? null,
                 })
-                return <DayTile key={day} dayNumber={day} status={status} onSelect={setSelectedDay} />
+                return (
+                  <DayTile
+                    key={day}
+                    dayNumber={day}
+                    status={status}
+                    onSelect={setSelectedDay}
+                    colors={settings?.theme?.tileColors}
+                  />
+                )
               })}
             </div>
           </div>
@@ -108,21 +117,23 @@ export default function PreviewCalendarPage() {
             <p className="mb-3 text-xs uppercase tracking-wide text-ink-500">Día {selectedDay} · vista previa</p>
 
             {!selected || !isUnlocked(selected) ? (
-              <PreviewLockedState row={selected} />
+              <PreviewLockedState row={selected} day={selectedDay ?? 1} calendarStartDate={settings?.calendar_start_date} />
             ) : (
               <div className="space-y-4">
                 {selected.gift.title && <h3 className="font-display text-xl text-ink-50">{selected.gift.title}</h3>}
                 {selected.gift.description && (
                   <p className="text-[15px] leading-relaxed text-ink-200">{selected.gift.description}</p>
                 )}
-                {selected.items.length === 0 ? (
+                {!(selected.gift.title || selected.gift.description || selected.items.length > 0) ? (
                   <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
                 ) : (
-                  <div className="space-y-4">
-                    {selected.items.map((item) => (
-                      <GiftContentBlock key={item.id} item={item} />
-                    ))}
-                  </div>
+                  selected.items.length > 0 && (
+                    <div className="space-y-4">
+                      {selected.items.map((item) => (
+                        <GiftContentBlock key={item.id} item={item} />
+                      ))}
+                    </div>
+                  )
                 )}
               </div>
             )}
@@ -155,21 +166,32 @@ function isUnlocked(row: Row): boolean {
   return status === 'AVAILABLE' || status === 'OPENED'
 }
 
-function PreviewLockedState({ row }: { row: Row | undefined }) {
+function PreviewLockedState({
+  row,
+  day,
+  calendarStartDate,
+}: {
+  row: Row | undefined
+  day: number
+  calendarStartDate?: string
+}) {
   const isConfigured = Boolean(row && (row.gift.title || row.items.length > 0))
+  const unlockAt = row?.gift.unlock_at ?? (calendarStartDate ? defaultUnlockForDay(calendarStartDate, day) : undefined)
   if (!isConfigured) {
-    return <p className="text-[17px] leading-relaxed text-ink-100">Este regalo todavía no está amorrr</p>
+    return (
+      <div className="space-y-2">
+        <p className="text-[17px] leading-relaxed text-ink-100">Este regalo todavía no está amorrr</p>
+        {unlockAt && <Countdown unlockAt={unlockAt} />}
+      </div>
+    )
   }
-  const unlockAt = row?.gift.unlock_at
   return (
     <div className="space-y-2">
       <p className="text-[17px] leading-relaxed text-ink-100">Este regalo no está disponible ahora amorrr</p>
       {unlockAt && (
         <>
           <p className="text-sm text-ink-400">Estará disponible el {formatGuayaquilDateTime(unlockAt)}</p>
-          {getCountdownLabel(unlockAt) && (
-            <p className="text-sm font-medium text-gold-300">{getCountdownLabel(unlockAt)}</p>
-          )}
+          <Countdown unlockAt={unlockAt} />
         </>
       )}
     </div>

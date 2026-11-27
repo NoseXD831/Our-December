@@ -3,6 +3,7 @@ import { fetchSiteSettings, updateSiteSettings } from '@/services/settings'
 import { uploadSiteImage, getSiteImageSignedUrl, validateFile } from '@/services/media'
 import { exportBackup } from '@/services/backup'
 import { useToast } from '@/hooks/useToast'
+import { DEFAULT_TILE_COLORS } from '@/components/public/DayTile'
 import type { SiteTheme } from '@/types/gift'
 
 const COLOR_PRESETS = [
@@ -26,6 +27,7 @@ export default function SettingsPage() {
   const [bgImagePreview, setBgImagePreview] = useState<string | null>(null)
   const [showDecorations, setShowDecorations] = useState(true)
   const [desktopTileScale, setDesktopTileScale] = useState<NonNullable<SiteTheme['desktopTileScale']>>('normal')
+  const [tileColors, setTileColors] = useState<string[]>(DEFAULT_TILE_COLORS)
   const [uploadingBg, setUploadingBg] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -62,6 +64,7 @@ export default function SettingsPage() {
       setBgColor(theme.bgColor ?? COLOR_PRESETS[0].value)
       setShowDecorations(theme.showDecorations ?? true)
       setDesktopTileScale(theme.desktopTileScale ?? 'normal')
+      setTileColors(theme.tileColors && theme.tileColors.length > 0 ? theme.tileColors : DEFAULT_TILE_COLORS)
       if (theme.bgImagePath) {
         setBgImagePath(theme.bgImagePath)
         const url = await getSiteImageSignedUrl(theme.bgImagePath)
@@ -112,6 +115,7 @@ export default function SettingsPage() {
           bgImagePath,
           showDecorations,
           desktopTileScale,
+          tileColors,
         },
       })
       setSaved(true)
@@ -232,6 +236,55 @@ export default function SettingsPage() {
                 className="h-5 w-5 cursor-pointer border-none bg-transparent p-0"
               />
             </label>
+          </div>
+        </div>
+
+        <div>
+          <span className="mb-2 block text-xs font-medium text-ink-300">
+            Colores de las cajas del calendario (se van repitiendo entre los 24 días)
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {tileColors.map((color, i) => (
+              <div key={i} className="relative">
+                <label className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-ink-600">
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) =>
+                      setTileColors((colors) => colors.map((c, idx) => (idx === i ? e.target.value : c)))
+                    }
+                    className="h-7 w-7 cursor-pointer appearance-none rounded-full border-none bg-transparent p-0"
+                    style={{ backgroundColor: color }}
+                  />
+                </label>
+                {tileColors.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setTileColors((colors) => colors.filter((_, idx) => idx !== i))}
+                    aria-label="Quitar color"
+                    className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink-700 text-[9px] text-ink-200 hover:bg-red-900"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+            {tileColors.length < 10 && (
+              <button
+                type="button"
+                onClick={() => setTileColors((colors) => [...colors, '#c69a4e'])}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-ink-600 text-sm text-ink-400 hover:border-gold-500/50 hover:text-gold-300"
+              >
+                +
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setTileColors(DEFAULT_TILE_COLORS)}
+              className="ml-2 text-xs text-ink-400 underline hover:text-ink-200"
+            >
+              Restaurar por defecto
+            </button>
           </div>
         </div>
 

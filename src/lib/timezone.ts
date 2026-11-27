@@ -60,6 +60,22 @@ export function isPastUnlock(unlockAtIso: string, nowIso: string = new Date().to
   return new Date(nowIso).getTime() >= new Date(unlockAtIso).getTime()
 }
 
+/**
+ * For a day that was never configured in the admin panel (no row in `gifts`
+ * at all, so unlock_at is null), we still want to show a countdown. This
+ * derives a sensible default: calendar_start_date + (dayNumber - 1) days, at
+ * midnight Guayaquil time — purely cosmetic, never used to gate real content.
+ */
+export function defaultUnlockForDay(calendarStartDate: string, dayNumber: number): string {
+  const [year, month, day] = calendarStartDate.split('-').map(Number)
+  const base = new Date(Date.UTC(year, month - 1, day))
+  base.setUTCDate(base.getUTCDate() + (dayNumber - 1))
+  const y = base.getUTCFullYear()
+  const m = String(base.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(base.getUTCDate()).padStart(2, '0')
+  return guayaquilLocalToUtcIso(`${y}-${m}-${d}T00:00`)
+}
+
 /** "Faltan 3 días" / "Falta 1 día" / "Falta menos de un día" — purely cosmetic, same caveat as isPastUnlock above. */
 export function getCountdownLabel(unlockAtIso: string, nowIso: string = new Date().toISOString()): string | null {
   const diffMs = new Date(unlockAtIso).getTime() - new Date(nowIso).getTime()

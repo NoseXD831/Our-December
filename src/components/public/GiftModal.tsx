@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { GiftFull } from '@/types/gift'
-import { formatGuayaquilDateTime, getCountdownLabel } from '@/lib/timezone'
+import { formatGuayaquilDateTime } from '@/lib/timezone'
 import { openGift } from '@/services/gifts'
 import { getDeviceLabel, getApproxLocation } from '@/lib/deviceInfo'
 import GiftContentBlock from './GiftContentBlock'
+import Countdown from './Countdown'
 
 interface GiftModalProps {
   dayNumber: number
@@ -65,7 +66,7 @@ export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/70 backdrop-blur-sm sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/70 backdrop-blur-sm sm:p-4"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -79,40 +80,40 @@ export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose
           role="dialog"
           aria-modal="true"
           aria-labelledby="gift-modal-title"
-          initial={{ opacity: 0, y: 28, scale: 0.97 }}
+          initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 18, scale: 0.98 }}
+          exit={{ opacity: 0, y: 12, scale: 0.98 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-gold-500/20 bg-ink-900 p-6 shadow-soft sm:rounded-3xl sm:p-8"
+          className="relative flex h-[100dvh] w-full flex-col overflow-y-auto border border-gold-500/20 bg-ink-900 p-6 shadow-soft sm:h-auto sm:max-h-[88vh] sm:max-w-lg sm:rounded-3xl sm:p-8"
         >
           <header className="mb-4 flex items-start justify-between gap-3">
             <h2 id="gift-modal-title" className="font-display text-2xl text-gold-200">
               Día {dayNumber}
             </h2>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-500/30 text-gold-200 transition-colors hover:bg-gold-500/10 active:scale-95"
+            >
+              ✕
+            </button>
           </header>
 
-          {state === 'loading' && <LoadingState />}
+          <div className="flex-1">
+            {state === 'loading' && <LoadingState />}
 
-          {state === 'error' && (
-            <p className="text-sm text-ink-300">
-              Hubo un problema al cargar este regalo. Intenta de nuevo en un momento.
-            </p>
-          )}
+            {state === 'error' && (
+              <p className="text-sm text-ink-300">
+                Hubo un problema al cargar este regalo. Intenta de nuevo en un momento.
+              </p>
+            )}
 
-          {state === 'locked' && (
-            <LockedState isUnconfigured={isUnconfigured} unlockAt={isUnconfigured ? undefined : unlockAt} />
-          )}
+            {state === 'locked' && <LockedState isUnconfigured={isUnconfigured} unlockAt={unlockAt} />}
 
-          {state === 'ready' && gift && <ReadyState gift={gift} />}
-
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={onClose}
-            className="mt-6 w-full rounded-full border border-gold-500/40 bg-transparent px-5 py-3 text-sm font-medium tracking-wide text-gold-200 transition-colors hover:bg-gold-500/10 active:scale-[0.98]"
-          >
-            Volver
-          </button>
+            {state === 'ready' && gift && <ReadyState gift={gift} />}
+          </div>
         </motion.div>
       </motion.div>
     </AnimatePresence>
@@ -129,22 +130,15 @@ function LoadingState() {
 }
 
 function LockedState({ isUnconfigured, unlockAt }: { isUnconfigured: boolean; unlockAt?: string }) {
-  if (isUnconfigured) {
-    return (
-      <p className="text-[17px] leading-relaxed text-ink-100" aria-live="polite">
-        Este regalo todavía no está amorrr
-      </p>
-    )
-  }
   return (
     <div className="space-y-2" aria-live="polite">
-      <p className="text-[17px] leading-relaxed text-ink-100">Este regalo no está disponible ahora amorrr</p>
+      <p className="text-[17px] leading-relaxed text-ink-100">
+        {isUnconfigured ? 'Este regalo todavía no está amorrr' : 'Este regalo no está disponible ahora amorrr'}
+      </p>
       {unlockAt && (
         <>
           <p className="text-sm text-ink-400">Estará disponible el {formatGuayaquilDateTime(unlockAt)}</p>
-          {getCountdownLabel(unlockAt) && (
-            <p className="text-sm font-medium text-gold-300">{getCountdownLabel(unlockAt)}</p>
-          )}
+          <Countdown unlockAt={unlockAt} />
         </>
       )}
     </div>
@@ -152,18 +146,21 @@ function LockedState({ isUnconfigured, unlockAt }: { isUnconfigured: boolean; un
 }
 
 function ReadyState({ gift }: { gift: GiftFull }) {
+  const hasAnyContent = Boolean(gift.title || gift.description || gift.items.length > 0)
   return (
     <div className="space-y-4">
       {gift.title && <h3 className="font-display text-xl text-ink-50">{gift.title}</h3>}
       {gift.description && <p className="text-[15px] leading-relaxed text-ink-200">{gift.description}</p>}
-      {gift.items.length === 0 ? (
+      {!hasAnyContent ? (
         <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
       ) : (
-        <div className="space-y-4">
-          {gift.items.map((item) => (
-            <GiftContentBlock key={item.id} item={item} />
-          ))}
-        </div>
+        gift.items.length > 0 && (
+          <div className="space-y-4">
+            {gift.items.map((item) => (
+              <GiftContentBlock key={item.id} item={item} />
+            ))}
+          </div>
+        )
       )}
     </div>
   )
