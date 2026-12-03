@@ -42,6 +42,8 @@ export interface GiftFull extends GiftMeta {
   created_at: string
   updated_at: string
   items: GiftItem[]
+  /** Optional heart reaction, toggled by whoever views the (unlocked) gift. */
+  liked: boolean
 }
 
 /** Visual/appearance config for the public page's intro, stored as JSON in site_settings.theme. */

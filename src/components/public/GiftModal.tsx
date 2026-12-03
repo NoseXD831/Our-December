@@ -6,6 +6,7 @@ import { openGift } from '@/services/gifts'
 import { getDeviceLabel, getApproxLocation } from '@/lib/deviceInfo'
 import GiftContentBlock from './GiftContentBlock'
 import Countdown from './Countdown'
+import LikeButton from './LikeButton'
 
 interface GiftModalProps {
   dayNumber: number
@@ -112,7 +113,7 @@ export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose
 
             {state === 'locked' && <LockedState isUnconfigured={isUnconfigured} unlockAt={unlockAt} />}
 
-            {state === 'ready' && gift && <ReadyState gift={gift} />}
+            {state === 'ready' && gift && <ReadyState gift={gift} dayNumber={dayNumber} />}
           </div>
         </motion.div>
       </motion.div>
@@ -145,7 +146,7 @@ function LockedState({ isUnconfigured, unlockAt }: { isUnconfigured: boolean; un
   )
 }
 
-function ReadyState({ gift }: { gift: GiftFull }) {
+function ReadyState({ gift, dayNumber }: { gift: GiftFull; dayNumber: number }) {
   const hasAnyContent = Boolean(gift.title || gift.description || gift.items.length > 0)
   return (
     <div className="space-y-4">
@@ -164,6 +165,7 @@ function ReadyState({ gift }: { gift: GiftFull }) {
           </div>
         )
       )}
+      <LikeButton dayNumber={dayNumber} initialLiked={gift.liked} />
     </div>
   )
 }

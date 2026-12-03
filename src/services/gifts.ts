@@ -35,6 +35,16 @@ export async function openGift(
   return normalizeGiftPayload(data)
 }
 
+export async function setGiftLiked(dayNumber: number, liked: boolean): Promise<GiftFull | null> {
+  const { data, error } = await supabase.rpc('set_gift_liked', {
+    p_day_number: dayNumber,
+    p_liked: liked,
+  })
+  if (error) throw error
+  if (!data) return null
+  return normalizeGiftPayload(data)
+}
+
 function normalizeGiftPayload(payload: Record<string, unknown>): GiftFull {
   const items = (payload.items as Record<string, unknown>[] | null) ?? []
   return {
@@ -46,6 +56,7 @@ function normalizeGiftPayload(payload: Record<string, unknown>): GiftFull {
     unlock_at: payload.unlock_at as string,
     is_configured: true,
     opened_at: (payload.opened_at as string | null) ?? null,
+    liked: Boolean(payload.liked),
     created_at: '',
     updated_at: '',
     items: items.map((it) => ({
