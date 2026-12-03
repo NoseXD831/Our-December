@@ -14,7 +14,9 @@ export default function PreviewModal({ title, description, items, onClose }: Pro
       <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gold-500/20 bg-ink-900 p-6 shadow-soft">
         <p className="mb-3 text-xs uppercase tracking-wide text-ink-500">Vista previa (como lo vería tu novia)</p>
         {title && <h3 className="mb-2 font-display text-xl text-ink-50">{title}</h3>}
-        {description && <p className="mb-4 text-[15px] leading-relaxed text-ink-200">{description}</p>}
+        {description && (
+          <p className="mb-4 whitespace-pre-wrap text-[15px] leading-relaxed text-ink-200">{description}</p>
+        )}
         {items.length === 0 ? (
           <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
         ) : (

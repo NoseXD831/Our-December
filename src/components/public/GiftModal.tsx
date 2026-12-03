@@ -150,7 +150,9 @@ function ReadyState({ gift }: { gift: GiftFull }) {
   return (
     <div className="space-y-4">
       {gift.title && <h3 className="font-display text-xl text-ink-50">{gift.title}</h3>}
-      {gift.description && <p className="text-[15px] leading-relaxed text-ink-200">{gift.description}</p>}
+      {gift.description && (
+        <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-200">{gift.description}</p>
+      )}
       {!hasAnyContent ? (
         <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
       ) : (

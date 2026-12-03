@@ -122,7 +122,7 @@ export default function PreviewCalendarPage() {
               <div className="space-y-4">
                 {selected.gift.title && <h3 className="font-display text-xl text-ink-50">{selected.gift.title}</h3>}
                 {selected.gift.description && (
-                  <p className="text-[15px] leading-relaxed text-ink-200">{selected.gift.description}</p>
+                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-200">{selected.gift.description}</p>
                 )}
                 {!(selected.gift.title || selected.gift.description || selected.items.length > 0) ? (
                   <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
