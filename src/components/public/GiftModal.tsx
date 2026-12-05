@@ -148,25 +148,65 @@ function LockedState({ isUnconfigured, unlockAt }: { isUnconfigured: boolean; un
 
 function ReadyState({ gift, dayNumber }: { gift: GiftFull; dayNumber: number }) {
   const hasAnyContent = Boolean(gift.title || gift.description || gift.items.length > 0)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const expandedItem = gift.items.find((it) => it.id === expandedId)
+
+  // While a letter is fully open, it takes over the whole view: no title,
+  // description, other items or like button — just the letter, until the
+  // back arrow (handled inside GiftContentBlock) sends expanded=false.
   return (
-    <div className="space-y-4">
-      {gift.title && <h3 className="font-display text-xl text-ink-50">{gift.title}</h3>}
-      {gift.description && (
-        <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-200">{gift.description}</p>
-      )}
-      {!hasAnyContent ? (
-        <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
+    <AnimatePresence mode="wait">
+      {expandedItem ? (
+        <motion.div
+          key="expanded"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.35, ease: 'easeInOut' }}
+        >
+          <GiftContentBlock
+            item={expandedItem}
+            isExpanded
+            onExpandedChange={(expanded) => {
+              if (!expanded) setExpandedId(null)
+            }}
+          />
+        </motion.div>
       ) : (
-        gift.items.length > 0 && (
-          <div className="space-y-4">
-            {gift.items.map((item) => (
-              <GiftContentBlock key={item.id} item={item} />
-            ))}
-          </div>
-        )
+        <motion.div
+          key="list"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.35, ease: 'easeInOut' }}
+          className="space-y-4"
+        >
+          {gift.title && <h3 className="font-display text-xl text-ink-50">{gift.title}</h3>}
+          {gift.description && (
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-200">{gift.description}</p>
+          )}
+          {!hasAnyContent ? (
+            <p className="text-sm text-ink-400">Este regalo todavía está preparando su momento.</p>
+          ) : (
+            gift.items.length > 0 && (
+              <div className="space-y-4">
+                {gift.items.map((item) => (
+                  <GiftContentBlock
+                    key={item.id}
+                    item={item}
+                    isExpanded={false}
+                    onExpandedChange={(expanded) => {
+                      if (expanded) setExpandedId(item.id)
+                    }}
+                  />
+                ))}
+              </div>
+            )
+          )}
+          <LikeButton dayNumber={dayNumber} initialLiked={gift.liked} />
+        </motion.div>
       )}
-      <LikeButton dayNumber={dayNumber} initialLiked={gift.liked} />
-    </div>
+    </AnimatePresence>
   )
 }
 
