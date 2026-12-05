@@ -22,6 +22,7 @@ type LoadState = 'loading' | 'locked' | 'ready' | 'error'
 export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose }: GiftModalProps) {
   const [state, setState] = useState<LoadState>('loading')
   const [gift, setGift] = useState<GiftFull | null>(null)
+  const [isLetterExpanded, setIsLetterExpanded] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -85,24 +86,30 @@ export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          className="relative flex h-[100dvh] w-full flex-col overflow-y-auto border border-gold-500/20 bg-ink-900 p-6 shadow-soft sm:h-auto sm:max-h-[88vh] sm:max-w-lg sm:rounded-3xl sm:p-8"
+          className={
+            isLetterExpanded
+              ? 'relative flex h-[100dvh] w-full flex-col overflow-hidden border border-gold-500/20 bg-ink-900 shadow-soft sm:h-[88vh] sm:max-w-lg sm:rounded-3xl'
+              : 'relative flex h-[100dvh] w-full flex-col overflow-y-auto border border-gold-500/20 bg-ink-900 p-6 shadow-soft sm:h-auto sm:max-h-[88vh] sm:max-w-lg sm:rounded-3xl sm:p-8'
+          }
         >
-          <header className="mb-4 flex items-start justify-between gap-3">
-            <h2 id="gift-modal-title" className="font-display text-2xl text-gold-200">
-              Día {dayNumber}
-            </h2>
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-500/30 text-gold-200 transition-colors hover:bg-gold-500/10 active:scale-95"
-            >
-              ✕
-            </button>
-          </header>
+          {!isLetterExpanded && (
+            <header className="mb-4 flex items-start justify-between gap-3">
+              <h2 id="gift-modal-title" className="font-display text-2xl text-gold-200">
+                Día {dayNumber}
+              </h2>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold-500/30 text-gold-200 transition-colors hover:bg-gold-500/10 active:scale-95"
+              >
+                ✕
+              </button>
+            </header>
+          )}
 
-          <div className="flex-1">
+          <div className={isLetterExpanded ? 'relative flex-1' : 'flex-1'}>
             {state === 'loading' && <LoadingState />}
 
             {state === 'error' && (
@@ -113,7 +120,9 @@ export default function GiftModal({ dayNumber, unlockAt, isUnconfigured, onClose
 
             {state === 'locked' && <LockedState isUnconfigured={isUnconfigured} unlockAt={unlockAt} />}
 
-            {state === 'ready' && gift && <ReadyState gift={gift} dayNumber={dayNumber} />}
+            {state === 'ready' && gift && (
+              <ReadyState gift={gift} dayNumber={dayNumber} onLetterExpandedChange={setIsLetterExpanded} />
+            )}
           </div>
         </motion.div>
       </motion.div>
@@ -146,14 +155,22 @@ function LockedState({ isUnconfigured, unlockAt }: { isUnconfigured: boolean; un
   )
 }
 
-function ReadyState({ gift, dayNumber }: { gift: GiftFull; dayNumber: number }) {
+function ReadyState({
+  gift,
+  dayNumber,
+  onLetterExpandedChange,
+}: {
+  gift: GiftFull
+  dayNumber: number
+  onLetterExpandedChange: (expanded: boolean) => void
+}) {
   const hasAnyContent = Boolean(gift.title || gift.description || gift.items.length > 0)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const expandedItem = gift.items.find((it) => it.id === expandedId)
 
   // While a letter is fully open, it takes over the whole view: no title,
-  // description, other items or like button — just the letter, until the
-  // back arrow (handled inside GiftContentBlock) sends expanded=false.
+  // description, other items, like button, or even the modal's own header —
+  // just the letter, full-bleed, until the back arrow sends expanded=false.
   return (
     <AnimatePresence mode="wait">
       {expandedItem ? (
@@ -163,11 +180,13 @@ function ReadyState({ gift, dayNumber }: { gift: GiftFull; dayNumber: number }) 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35, ease: 'easeInOut' }}
+          className="absolute inset-0"
         >
           <GiftContentBlock
             item={expandedItem}
             isExpanded
             onExpandedChange={(expanded) => {
+              onLetterExpandedChange(expanded)
               if (!expanded) setExpandedId(null)
             }}
           />
@@ -196,7 +215,10 @@ function ReadyState({ gift, dayNumber }: { gift: GiftFull; dayNumber: number }) 
                     item={item}
                     isExpanded={false}
                     onExpandedChange={(expanded) => {
-                      if (expanded) setExpandedId(item.id)
+                      if (expanded) {
+                        setExpandedId(item.id)
+                        onLetterExpandedChange(true)
+                      }
                     }}
                   />
                 ))}

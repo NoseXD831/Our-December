@@ -115,7 +115,7 @@ export default function GiftContentBlock({ item, isExpanded, onExpandedChange }:
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.45, ease: 'easeInOut' }}
-            className="relative"
+            className="absolute inset-0 flex items-center justify-center bg-ink-950"
           >
             <motion.button
               type="button"
@@ -126,29 +126,24 @@ export default function GiftContentBlock({ item, isExpanded, onExpandedChange }:
               transition={{ duration: 0.4, delay: 0.1 }}
               whileHover={{ x: -2 }}
               whileTap={{ scale: 0.92 }}
-              className="absolute left-0 top-0 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gold-500/30 bg-ink-900/80 text-gold-200 backdrop-blur-sm transition-colors hover:bg-gold-500/10"
+              className="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-gold-500/30 bg-ink-900/80 text-gold-200 backdrop-blur-sm transition-colors hover:bg-gold-500/10"
             >
               ←
             </motion.button>
 
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              initial={{ opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-              className="mx-auto flex max-h-[72vh] max-w-md flex-col items-center overflow-y-auto pt-14"
+              className="h-full w-full overflow-y-auto"
             >
-              {item.content && (
-                <p className="mb-4 whitespace-pre-wrap text-center text-[15px] leading-relaxed text-ink-100">
-                  {item.content}
-                </p>
-              )}
               <MediaFrame loading={!url && !failed} failed={failed}>
                 {url && (
                   <img
                     src={url}
                     alt={item.content || 'Carta'}
                     loading="lazy"
-                    className="max-h-[60vh] w-full rounded-xl object-contain shadow-[0_18px_50px_-20px_rgba(0,0,0,0.7)]"
+                    className="min-h-full w-full object-contain"
                   />
                 )}
               </MediaFrame>
