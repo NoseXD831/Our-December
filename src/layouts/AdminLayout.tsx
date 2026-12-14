@@ -9,6 +9,7 @@ const NAV = [
   { to: base, label: 'Dashboard', end: true },
   { to: `${base}/media`, label: 'Media' },
   { to: `${base}/vista-previa`, label: 'Vista previa' },
+  { to: `${base}/dia-7`, label: 'Día 7' },
   { to: `${base}/actividad`, label: 'Actividad' },
   { to: `${base}/configuracion`, label: 'Configuración' },
 ]

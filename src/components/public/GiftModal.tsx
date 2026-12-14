@@ -7,6 +7,7 @@ import { getDeviceLabel, getApproxLocation } from '@/lib/deviceInfo'
 import GiftContentBlock from './GiftContentBlock'
 import Countdown from './Countdown'
 import LikeButton from './LikeButton'
+import Day7Game from './Day7Game'
 
 interface GiftModalProps {
   dayNumber: number
@@ -167,6 +168,13 @@ function ReadyState({
   const hasAnyContent = Boolean(gift.title || gift.description || gift.items.length > 0)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const expandedItem = gift.items.find((it) => it.id === expandedId)
+
+  // Day 7 is a mini-game instead of the usual title/description/items —
+  // everything else about the gift (unlock logic, the modal's own close X)
+  // stays exactly as it is for every other day.
+  if (dayNumber === 7) {
+    return <Day7Game />
+  }
 
   // While a letter is fully open, it takes over the whole view: no title,
   // description, other items, like button, or even the modal's own header —

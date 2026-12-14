@@ -9,7 +9,13 @@ import { fetchSiteSettings } from '@/services/settings'
 import { getSiteImageSignedUrl } from '@/services/media'
 import { defaultUnlockForDay } from '@/lib/timezone'
 import { computeGiftStatus } from '@/utils/giftStatus'
+import { getClientId } from '@/lib/clientId'
+import { getDeviceLabel, getApproxLocation } from '@/lib/deviceInfo'
+import { logActivity, touchSession } from '@/services/activity'
+import { beaconRpc } from '@/lib/beacon'
 import type { GiftMeta, SiteSettings } from '@/types/gift'
+
+const HEARTBEAT_MS = 30_000
 
 const DESKTOP_GRID_WIDTH: Record<NonNullable<SiteSettings['theme']['desktopTileScale']>, number> = {
   normal: 576, // matches the old max-w-xl
@@ -46,6 +52,48 @@ export default function PublicCalendarPage() {
   useEffect(() => {
     load()
   }, [load])
+
+  // Session tracking: entering/leaving the calendar and a periodic heartbeat
+  // so the admin's Actividad panel can estimate "en línea" and session
+  // duration. Best-effort — a closed tab never guarantees a final message.
+  useEffect(() => {
+    const sessionId = getClientId()
+    let device: string | null = null
+    let location: string | null = null
+
+    device = getDeviceLabel()
+    getApproxLocation()
+      .catch(() => null)
+      .then((loc) => {
+        location = loc
+        void touchSession(sessionId, { device, location })
+        void logActivity('session_start', { sessionId, device, location })
+        void logActivity('enter_calendar', { sessionId })
+      })
+
+    const heartbeat = window.setInterval(() => {
+      void touchSession(sessionId, { device, location })
+      void logActivity('heartbeat', { sessionId })
+    }, HEARTBEAT_MS)
+
+    function handleExit() {
+      beaconRpc('log_activity', { p_event_type: 'exit_calendar', p_session_id: sessionId })
+      beaconRpc('touch_session', { p_session_id: sessionId, p_device: device, p_location: location, p_ended: true })
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === 'hidden') handleExit()
+    }
+
+    window.addEventListener('beforeunload', handleExit)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      window.clearInterval(heartbeat)
+      window.removeEventListener('beforeunload', handleExit)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
 
   const selectedMeta = statuses?.find((s) => s.day_number === selectedDay) ?? null
   // Every day shows a countdown, even one the admin never touched in the panel
@@ -146,6 +194,11 @@ export default function PublicCalendarPage() {
                 ))}
               </motion.div>
             )}
+
+            <p className="mx-auto mt-10 max-w-sm text-center text-[11px] text-ink-600">
+              Esta página registra qué días abres y cómo interactúas con ella, solo para que sti_0x pueda acompañar
+              el calendario contigo.
+            </p>
           </motion.div>
         )}
       </AnimatePresence>

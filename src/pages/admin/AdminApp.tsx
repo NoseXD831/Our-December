@@ -10,6 +10,7 @@ import MediaPage from '@/pages/admin/MediaPage'
 import ActivityPage from '@/pages/admin/ActivityPage'
 import SettingsPage from '@/pages/admin/SettingsPage'
 import PreviewCalendarPage from '@/pages/admin/PreviewCalendarPage'
+import Day7AdminPage from '@/pages/admin/Day7AdminPage'
 
 export default function AdminApp() {
   const { session, loading } = useAuth()
@@ -32,6 +33,7 @@ export default function AdminApp() {
               <Route path="/actividad" element={<ActivityPage />} />
               <Route path="/configuracion" element={<SettingsPage />} />
               <Route path="/vista-previa" element={<PreviewCalendarPage />} />
+              <Route path="/dia-7" element={<Day7AdminPage />} />
               <Route path="*" element={<Navigate to="." replace state={{ from: location }} />} />
             </Routes>
           </AdminLayout>
